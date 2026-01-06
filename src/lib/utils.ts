@@ -1,4 +1,12 @@
-import type { DataContent } from './types';
+import type { MirrorItem } from './types';
+
+export const getHtml = async (url: string, options: RequestInit = {}): Promise<string> => {
+	const res = await fetch(url, options);
+	if (!res.ok) {
+		throw new Error(`Failed to fetch html: ${url}, ${res.statusText}`);
+	}
+	return res.text();
+};
 
 export const getNonce = async (url: string, nonceKey: string) => {
 	const formData = new FormData();
@@ -17,7 +25,7 @@ export const getIframeUrl = async (
 	url: string,
 	nonce: string,
 	actionKey: string,
-	data: DataContent
+	data: MirrorItem
 ) => {
 	const bodyData = new URLSearchParams();
 	bodyData.set('id', data.id.toString());

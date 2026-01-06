@@ -1,29 +1,45 @@
 import { mockHtml } from '$lib/mock';
 import { parseHTML } from 'linkedom';
 import type { RequestHandler } from './$types';
-import { json } from '@sveltejs/kit';
+import { error, json } from '@sveltejs/kit';
+import { getHtml } from '$lib/utils';
+import type { MirrorItem } from '$lib/types';
 
-export const GET: RequestHandler = async () => {
-	const html = mockHtml;
+export const GET: RequestHandler = async ({ url }) => {
+	const urlParams = url.searchParams.get('url');
+
+	if (!urlParams) {
+		return json(
+			{
+				message: 'Missing query parameter: url'
+			},
+			{
+				status: 400
+			}
+		);
+	}
+
+	const html = await getHtml(atob(urlParams));
 	const { document } = parseHTML(html);
 
 	const items = document.querySelectorAll<HTMLAnchorElement>('.mirrorstream ul li a');
-	const result = Array.from(items).map((item) => {
-		const dataEncrypt = item.dataset.content;
-		if (!dataEncrypt) {
-			return null;
+	const result: MirrorItem[] = [];
+
+	for (const item of Array.from(items)) {
+		const name = item.textContent.trim();
+
+		if (!name.includes('ondesu') && !name.includes('odstream')) {
+			continue;
 		}
 
-		const data = JSON.parse(atob(dataEncrypt)) as {
-			id: number;
-			i: number;
-			q: string;
-		};
+		const dataEncrypt = item.dataset.content;
+		if (!dataEncrypt) continue;
 
-        return data
+		const data = { ...JSON.parse(atob(dataEncrypt)), name } as MirrorItem;
+		result.push(data);
+	}
+
+	return json({
+		result
 	});
-
-    return json({
-        result
-    })
 };
